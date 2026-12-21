@@ -1,0 +1,41 @@
+# -----------------------------------------------------------------------------
+# SHAHRIAR AI - ULTIMATE CLOUD DESKTOP DEPLOYMENT ENGINE (SINGLE-FILE CONTAINER)
+# -----------------------------------------------------------------------------
+FROM ubuntu:22.04
+
+# تنظیم متغیرهای محیطی برای جلوگیری از درخواست‌های تعاملی پکیج‌منیجر
+ENV DEBIAN_FRONTEND=noninteractive
+ENV USER=root
+ENV PASSWORD=12345678
+
+# بروزرسانی و نصب پکیج‌های سیستمی، محیط گرافیکی سبک LXDE و سرور VNC به همراه ابزارهای وب
+RUN apt-get update && apt-get install -y \
+    xfce4 \
+    xfce4-goodies \
+    tightvncserver \
+    novnc \
+    websockify \
+    net-tools \
+    curl \
+    wget \
+    git \
+    nano \
+    && rm -rf /var/lib/apt/lists/*
+
+# ایجاد ساختار دایرکتوری و تنظیمات VNC
+RUN mkdir -p /root/.vnc
+RUN echo "$PASSWORD" | vncpasswd -f > /root/.vnc/passwd
+RUN chmod 600 /root/.vnc/passwd
+
+# ایجاد اسکریپت استارتاپ کانتینر
+RUN echo '#!/bin/bash' > /start.sh && \
+    echo 'rm -rf /tmp/.X*-lock /tmp/.X11-unix/*' >> /start.sh && \
+    echo 'vncserver :1 -geometry 1280x720 -depth 24' >> /start.sh && \
+    echo 'websockify --web /usr/share/novnc/ 7860 localhost:5901' >> /start.sh && \
+    chmod +x /start.sh
+
+# باز کردن پورت اصلی وب برای ارتباط ابری
+EXPOSE 7860
+
+# اجرای اسکریپت نهایی در زمان استارت کانتینر
+CMD ["/start.sh"]
